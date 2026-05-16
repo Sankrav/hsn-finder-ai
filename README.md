@@ -33,9 +33,29 @@ A C# ASP.NET Core Web API for Indian GST and HSN code classification using AI.
    curl https://localhost:5001/health
    ```
 
+5. **Open local API docs:**
+   ```bash
+   open https://localhost:5001/swagger
+   ```
+   (Only enabled in Development).
+
 ### Configuration
 
-By default, the API uses the **Fake** provider for local development. To switch to **Azure OpenAI**, edit `appsettings.Development.json`:
+By default, the API uses the **Fake** provider for local development with values under:
+
+```json
+{
+  "AiProvider": {
+    "Provider": "Fake",
+    "FakeResponse": {
+      "Hsn": ["6109", "6205"],
+      "TaxPercentage": 12
+    }
+  }
+}
+```
+
+To switch to **Azure OpenAI**, edit `appsettings.Development.json`:
 
 ```json
 {
@@ -43,19 +63,26 @@ By default, the API uses the **Fake** provider for local development. To switch 
     "Provider": "AzureOpenAI",
     "Endpoint": "https://YOUR-RESOURCE.openai.azure.com/",
     "DeploymentName": "YOUR-DEPLOYMENT-NAME",
-    "ApiKey": "YOUR-API-KEY"
+    "Model": "gpt-4o-mini",
+    "ApiKey": "YOUR_API_KEY",
+    "TimeoutSeconds": 30
   }
 }
 ```
 
-### Sample API Request
+## Fake Provider behavior
 
-**Health Check:**
+- Returns the configured fake payload from `AiProvider:FakeResponse` as-is.
+- Trims product names and returns deterministic responses for local testing.
+
+## API samples
+
+### Health Check
 ```http
 GET https://localhost:5001/health
 ```
 
-**Classify Product:**
+### Classify Product
 ```http
 POST https://localhost:5001/api/hsn-classifications
 Content-Type: application/json
@@ -65,7 +92,7 @@ Content-Type: application/json
 }
 ```
 
-**Expected Response:**
+**Expected success response**
 ```json
 {
   "productName": "cotton shirt",
@@ -74,10 +101,39 @@ Content-Type: application/json
 }
 ```
 
-### Running Tests
+**Expected validation error (400)**
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "ProductName": [
+      "Product name must be between 2 and 200 characters."
+    ]
+  }
+}
+```
+
+**Expected provider response mapping error (502)**
+```json
+{
+  "title": "The AI provider returned an invalid response.",
+  "status": 502
+}
+```
+
+### Run Tests
 
 ```bash
 dotnet test
+```
+
+Issue #5 verification commands:
+```bash
+dotnet restore
+dotnet build --no-restore
+dotnet test --no-build --verbosity normal
 ```
 
 ## Project Structure
@@ -95,15 +151,9 @@ dotnet test
 - **Request Validation** — Strict input validation with meaningful error messages
 - **OpenAPI** — Interactive API documentation at `/swagger`
 
-## Agent Instructions
-
-See [AGENTS.md](./AGENTS.md) for shared agent instructions. Symlinks to this file are available for common AI agent platforms:
-- `CLAUDE.md` — Claude (GitHub Copilot)
-- `GEMINI.md` — Gemini
-- `.github/copilot-instructions.md` — GitHub Copilot (in-browser)
-
 ## Notes
 
 - No authentication or CORS in v1
 - No database persistence in v1
 - Configuration secrets are for development/testing only; production secret management is deferred
+- See [AGENTS.md](./AGENTS.md) for shared agent instructions.

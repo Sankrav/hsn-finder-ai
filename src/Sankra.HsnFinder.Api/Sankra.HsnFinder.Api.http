@@ -1,10 +1,21 @@
-### Health Check
-GET https://localhost:5001/health
-
-###
 @baseUrl = https://localhost:5001
 
-### Classify a product (returns fake response)
+### API base
+GET {{baseUrl}}/api/hsn-classifications
+
+### Health check
+GET {{baseUrl}}/health
+
+###
+### OpenAPI (JSON)
+GET {{baseUrl}}/openapi/v1.json
+
+###
+### Swagger UI
+GET {{baseUrl}}/swagger
+
+###
+### Classify a product
 POST {{baseUrl}}/api/hsn-classifications
 Content-Type: application/json
 
@@ -12,34 +23,51 @@ Content-Type: application/json
   "productName": "cotton shirt"
 }
 
-### Classify another product
-POST {{baseUrl}}/api/hsn-classifications
+### Expected (Fake provider)
+HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "productName": "steel utensil"
+  "productName": "cotton shirt",
+  "hsn": ["6109", "6205"],
+  "taxPercentage": 12
 }
 
-### Invalid request - empty product name
+###
+### Validate service-side product name handling
 POST {{baseUrl}}/api/hsn-classifications
 Content-Type: application/json
 
 {
-  "productName": ""
+  "productName": " "
 }
 
-### Invalid request - whitespace only
-POST {{baseUrl}}/api/hsn-classifications
-Content-Type: application/json
+### Expected (validation error)
+HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
 
 {
-  "productName": "   "
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "ProductName": ["Product name must be between 2 and 200 characters."]
+  }
 }
 
-### Invalid request - too short
+### Malformed provider response scenario
 POST {{baseUrl}}/api/hsn-classifications
 Content-Type: application/json
 
 {
-  "productName": "a"
+  "productName": "cotton shirt"
+}
+
+### Expected (provider malformed response)
+HTTP/1.1 502 Bad Gateway
+Content-Type: application/problem+json
+
+{
+  "title": "The AI provider returned an invalid response.",
+  "status": 502
 }

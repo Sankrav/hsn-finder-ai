@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
             .Bind(configuration.GetSection(AiProviderOptions.SectionName));
 
         services.AddConfiguredAiProvider(configuration);
+        services.AddScoped<IHsnClassificationService, HsnClassificationService>();
 
         return services;
     }
