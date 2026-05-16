@@ -429,3 +429,6 @@ FodyWeavers.xsd
 *.msp
 
 .run-with-it/
+technical_requirements.md
+prd.md
+issues.md
