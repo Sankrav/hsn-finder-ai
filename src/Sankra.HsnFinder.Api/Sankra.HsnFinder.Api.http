@@ -1,0 +1,45 @@
+### Health Check
+GET https://localhost:5001/health
+
+###
+@baseUrl = https://localhost:5001
+
+### Classify a product (returns fake response)
+POST {{baseUrl}}/api/hsn-classifications
+Content-Type: application/json
+
+{
+  "productName": "cotton shirt"
+}
+
+### Classify another product
+POST {{baseUrl}}/api/hsn-classifications
+Content-Type: application/json
+
+{
+  "productName": "steel utensil"
+}
+
+### Invalid request - empty product name
+POST {{baseUrl}}/api/hsn-classifications
+Content-Type: application/json
+
+{
+  "productName": ""
+}
+
+### Invalid request - whitespace only
+POST {{baseUrl}}/api/hsn-classifications
+Content-Type: application/json
+
+{
+  "productName": "   "
+}
+
+### Invalid request - too short
+POST {{baseUrl}}/api/hsn-classifications
+Content-Type: application/json
+
+{
+  "productName": "a"
+}
