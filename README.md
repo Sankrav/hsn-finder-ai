@@ -35,7 +35,7 @@ A C# ASP.NET Core Web API for Indian GST and HSN code classification using AI.
 
 5. **Open local API docs:**
    ```bash
-   open https://localhost:5001/swagger
+   Browse to https://localhost:5001/swagger
    ```
    (Only enabled in Development).
 
@@ -108,7 +108,7 @@ Content-Type: application/json
   "title": "One or more validation errors occurred.",
   "status": 400,
   "errors": {
-    "ProductName": [
+    "productName": [
       "Product name must be between 2 and 200 characters."
     ]
   }

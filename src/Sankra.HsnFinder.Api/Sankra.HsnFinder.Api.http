@@ -1,7 +1,7 @@
 @baseUrl = https://localhost:5001
 
 ### API base
-GET {{baseUrl}}/api/hsn-classifications
+GET {{baseUrl}}/swagger
 
 ### Health check
 GET {{baseUrl}}/health
@@ -51,7 +51,7 @@ Content-Type: application/problem+json
   "title": "One or more validation errors occurred.",
   "status": 400,
   "errors": {
-    "ProductName": ["Product name must be between 2 and 200 characters."]
+    "productName": ["Product name must be between 2 and 200 characters."]
   }
 }
 
