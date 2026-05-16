@@ -72,8 +72,8 @@ To switch to **Azure OpenAI**, edit `appsettings.Development.json`:
 
 ## Fake Provider behavior
 
-- Returns the configured fake payload from `AiProvider:FakeResponse` as-is.
-- Trims product names and returns deterministic responses for local testing.
+- Echoes the request `productName` (trimmed).
+- Uses the configured `AiProvider:FakeResponse` values for `hsn` and `taxPercentage` to return deterministic responses for local testing.
 
 ## API samples
 

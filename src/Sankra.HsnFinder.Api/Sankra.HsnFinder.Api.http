@@ -39,7 +39,7 @@ POST {{baseUrl}}/api/hsn-classifications
 Content-Type: application/json
 
 {
-  "productName": " "
+  "productName": "   "
 }
 
 ### Expected (validation error)
