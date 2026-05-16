@@ -32,6 +32,9 @@ public sealed class AiProviderOptions
                 if (FakeResponse.Hsn is null || FakeResponse.Hsn.Length == 0)
                     throw new InvalidOperationException(
                         "AiProvider:FakeResponse:Hsn must contain at least one value.");
+                if (FakeResponse.TaxPercentage is null)
+                    throw new InvalidOperationException(
+                        "AiProvider:FakeResponse:TaxPercentage must be configured for the Fake provider.");
                 break;
 
             case "AzureOpenAI":
@@ -56,5 +59,5 @@ public sealed class AiProviderOptions
 public sealed class FakeResponseOptions
 {
     public string[] Hsn { get; set; } = [];
-    public decimal TaxPercentage { get; set; }
+    public decimal? TaxPercentage { get; set; }
 }

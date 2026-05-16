@@ -67,7 +67,7 @@ internal sealed class FakeChatClient : IChatClient
         {
             productName,
             hsn = fakeResponse.Hsn,
-            taxPercentage = fakeResponse.TaxPercentage,
+            taxPercentage = fakeResponse.TaxPercentage!.Value,
         });
     }
 }
