@@ -1,3 +1,4 @@
+using System.ClientModel;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -42,6 +43,12 @@ internal sealed class HsnClassificationService : IHsnClassificationService
             LogLevel.Warning,
             new EventId(1004, nameof(TransientExhaustedLog)),
             "HSN classification provider transient failure after retry.");
+
+    private static readonly Action<ILogger, Exception?> ProviderFailureLog =
+        LoggerMessage.Define(
+            LogLevel.Warning,
+            new EventId(1010, nameof(ProviderFailureLog)),
+            "HSN classification provider request failed.");
 
     private static readonly Action<ILogger, Exception?> MalformedJsonLog =
         LoggerMessage.Define(
@@ -150,6 +157,13 @@ internal sealed class HsnClassificationService : IHsnClassificationService
                 return Error.Failure(
                     code: "HsnClassification.ProviderUnavailable",
                     description: "The AI provider failed after a retry.");
+            }
+            catch (Exception ex) when (IsProviderFailure(ex))
+            {
+                ProviderFailureLog(_logger, ex);
+                return Error.Failure(
+                    code: "HsnClassification.ProviderUnavailable",
+                    description: "The AI provider request failed.");
             }
         }
 
@@ -281,8 +295,14 @@ internal sealed class HsnClassificationService : IHsnClassificationService
                 or HttpStatusCode.GatewayTimeout } => true,
             HttpRequestException { StatusCode: null } => true,
             RequestFailedException { Status: 429 or 500 or 502 or 503 or 504 } => true,
+            ClientResultException { Status: 429 or 500 or 502 or 503 or 504 } => true,
             _ => false,
         };
+
+    private static bool IsProviderFailure(Exception exception)
+        => exception is HttpRequestException
+            or RequestFailedException
+            or ClientResultException;
 
     private static Error InvalidProviderResponse()
         => Error.Failure(

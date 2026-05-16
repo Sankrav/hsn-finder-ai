@@ -1,14 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text;
 using FluentAssertions;
-using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.AI;
 using Sankra.HsnFinder.Api.Models;
 using Xunit;
 
@@ -123,12 +124,33 @@ public class HsnClassificationsControllerIntegrationTests
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            if (configureServices is not null)
+            builder.ConfigureAppConfiguration((_, config) =>
             {
-                builder.ConfigureServices(configureServices);
-            }
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["AiProvider:Provider"] = "Fake",
+                    ["AiProvider:TimeoutSeconds"] = "30",
+                    ["AiProvider:SystemPrompt"] = "You are an Indian GST and HSN classification assistant.",
+                    ["AiProvider:FakeResponse:Hsn:0"] = "6109",
+                    ["AiProvider:FakeResponse:Hsn:1"] = "6205",
+                    ["AiProvider:FakeResponse:TaxPercentage"] = "12",
+                });
+            });
+
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(
+                    _ => new TrackingChatClient(call => Task.FromResult(ValidJsonResponse())));
+                configureServices?.Invoke(services);
+            });
         }
     }
+
+    private static ChatResponse ValidJsonResponse()
+        => new(new ChatMessage(
+            ChatRole.Assistant,
+            """{"productName":"cotton shirt","hsn":["6109","6205"],"taxPercentage":12}"""));
 
     private sealed class TrackingChatClient(
         Func<ChatCall, Task<ChatResponse>> handler)

@@ -2,8 +2,13 @@ using Azure;
 using Azure.AI.OpenAI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using OpenAI;
+using OpenAI.Responses;
 using Sankra.HsnFinder.Api.Options;
 using Sankra.HsnFinder.Api.Services;
+using System.ClientModel;
+
+#pragma warning disable OPENAI001
 
 namespace Sankra.HsnFinder.Api.Extensions;
 
@@ -52,6 +57,20 @@ public static class ServiceCollectionExtensions
                         new Uri(opts.Endpoint!),
                         new AzureKeyCredential(opts.ApiKey!));
                     return azureClient.GetChatClient(opts.DeploymentName!).AsIChatClient();
+                });
+                break;
+
+            case "OpenAICompatible":
+                services.AddSingleton<IChatClient>(sp =>
+                {
+                    var opts = sp.GetRequiredService<IOptions<AiProviderOptions>>().Value;
+                    var responsesClient = new ResponsesClient(
+                        new ApiKeyCredential(opts.ApiKey!),
+                        new OpenAIClientOptions
+                        {
+                            Endpoint = new Uri(opts.Endpoint!),
+                        });
+                    return responsesClient.AsIChatClient(opts.DeploymentName!);
                 });
                 break;
         }

@@ -38,20 +38,21 @@ public sealed class AiProviderOptions
                 break;
 
             case "AzureOpenAI":
+            case "OpenAICompatible":
                 if (string.IsNullOrWhiteSpace(Endpoint))
                     throw new InvalidOperationException(
-                        "AiProvider:Endpoint must be configured for the AzureOpenAI provider.");
+                        $"AiProvider:Endpoint must be configured for the {Provider} provider.");
                 if (string.IsNullOrWhiteSpace(DeploymentName))
                     throw new InvalidOperationException(
-                        "AiProvider:DeploymentName must be configured for the AzureOpenAI provider.");
+                        $"AiProvider:DeploymentName must be configured for the {Provider} provider.");
                 if (string.IsNullOrWhiteSpace(ApiKey))
                     throw new InvalidOperationException(
-                        "AiProvider:ApiKey must be configured for the AzureOpenAI provider.");
+                        $"AiProvider:ApiKey must be configured for the {Provider} provider.");
                 break;
 
             default:
                 throw new InvalidOperationException(
-                    $"AiProvider:Provider '{Provider}' is not supported. Supported values: Fake, AzureOpenAI.");
+                    $"AiProvider:Provider '{Provider}' is not supported. Supported values: Fake, AzureOpenAI, OpenAICompatible.");
         }
     }
 }

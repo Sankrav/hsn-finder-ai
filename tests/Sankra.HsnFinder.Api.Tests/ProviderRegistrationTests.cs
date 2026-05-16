@@ -100,6 +100,28 @@ public class ProviderRegistrationTests
     }
 
     [Fact]
+    public void AddConfiguredAiProvider_WithValidOpenAICompatibleConfig_PassesValidation()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AiProvider:Provider"] = "OpenAICompatible",
+                ["AiProvider:Endpoint"] = "https://example.services.ai.azure.com/openai/v1",
+                ["AiProvider:DeploymentName"] = "gpt-5.4-pro",
+                ["AiProvider:ApiKey"] = "placeholder-key",
+                ["AiProvider:TimeoutSeconds"] = "30",
+                ["AiProvider:SystemPrompt"] = "test prompt",
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+
+        var act = () => services.AddConfiguredAiProvider(config);
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
     public void AddConfiguredAiProvider_WithMissingFakeResponse_ThrowsInvalidOperationException()
     {
         var config = new ConfigurationBuilder()

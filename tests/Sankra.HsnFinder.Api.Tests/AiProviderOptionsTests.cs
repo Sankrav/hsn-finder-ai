@@ -41,6 +41,24 @@ public class AiProviderOptionsTests
     }
 
     [Fact]
+    public void Validate_ValidOpenAICompatibleConfig_DoesNotThrow()
+    {
+        var options = new AiProviderOptions
+        {
+            Provider = "OpenAICompatible",
+            Endpoint = "https://example.services.ai.azure.com/openai/v1",
+            DeploymentName = "gpt-5.4-pro",
+            ApiKey = "my-api-key",
+            TimeoutSeconds = 30,
+            SystemPrompt = "You are a helpful assistant.",
+        };
+
+        var act = () => options.Validate();
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
     public void Validate_UnsupportedProvider_ThrowsInvalidOperationException()
     {
         var options = new AiProviderOptions
@@ -183,5 +201,24 @@ public class AiProviderOptionsTests
 
         act.Should().Throw<InvalidOperationException>()
             .WithMessage("*ApiKey*");
+    }
+
+    [Fact]
+    public void Validate_OpenAICompatible_MissingDeploymentName_ThrowsInvalidOperationException()
+    {
+        var options = new AiProviderOptions
+        {
+            Provider = "OpenAICompatible",
+            Endpoint = "https://example.services.ai.azure.com/openai/v1",
+            DeploymentName = null,
+            ApiKey = "key",
+            TimeoutSeconds = 30,
+            SystemPrompt = "You are a helpful assistant.",
+        };
+
+        var act = () => options.Validate();
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*DeploymentName*");
     }
 }

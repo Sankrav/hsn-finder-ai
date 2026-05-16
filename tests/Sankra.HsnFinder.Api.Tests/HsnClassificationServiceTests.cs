@@ -1,3 +1,4 @@
+using System.ClientModel;
 using System.Net;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
@@ -182,6 +183,22 @@ public class HsnClassificationServiceTests
 
         result.IsError.Should().BeFalse();
         attempts.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ClassifyAsync_WithClientResultException_ReturnsProviderUnavailable()
+    {
+        var chatClient = new StubChatClient(_ =>
+            throw new ClientResultException("HTTP 404 (404) Resource not found", null, null));
+        var service = CreateService(chatClient);
+
+        var result = await service.ClassifyAsync(
+            new HsnClassificationRequest { ProductName = "cotton shirt" },
+            TestContext.Current.CancellationToken);
+
+        result.IsError.Should().BeTrue();
+        result.FirstError.Code.Should().Be("HsnClassification.ProviderUnavailable");
+        chatClient.CallCount.Should().Be(1);
     }
 
     [Fact]
