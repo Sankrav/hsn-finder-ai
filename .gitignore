@@ -430,3 +430,6 @@ FodyWeavers.xsd
 .run-with-it/
 **/appsettings.Development.json
 **/appsettings.secrets.json
+technical_requirements.md
+prd.md
+issues.md
