@@ -24,19 +24,35 @@ public sealed class HsnLookupService(
         PropertyNameCaseInsensitive = true
     };
 
+    private const int AgentResponsePreviewLength = 2000;
+
     private const string AgentPromptTemplate = """
-        Return JSON only for the product "{0}" with this schema:
-        {
-          "name": "product name",
-          "hsn": "string or array of strings",
-          "tax_scenarios": [
-            {
-              "condition": "when this tax rate applies",
-              "tax_percentage": "GST percentage as a string"
-            }
-          ]
-        }
-        """;
+Find the GST HSN code and the latest applicable tax percentage rules for the product "{0}" in India.
+
+You must output the final result strictly as a valid JSON object. Do not include any conversational text, introductions, markdown code blocks (like ```json), or explanations outside of the JSON structure.
+
+CRITICAL HSN FORMATTING RULE: Always provide the full, most granular HSN code available (typically an 8-digit code, e.g., "10063020"). Do not shorten it to a 2-digit or 4-digit heading unless a more specific code absolutely does not exist for the item.
+
+If the product has different tax percentages based on packaging, branding, or conditions, you must break them out into an array under the "tax_scenarios" field, explaining the condition briefly within the structured schema.
+
+If you identify multiple applicable full HSN codes, provide them as an array of strings; otherwise, provide a single string.
+
+Use this exact JSON schema format:
+{{
+  "name": "product name",
+  "HSN": "single_8_digit_hsn_code" or ["8_digit_hsn_1", "8_digit_hsn_2"],
+  "tax_scenarios": [
+    {{
+      "condition": "Brief condition description (e.g., Pre-packaged and branded)",
+      "tax_percentage": "percentage_value"
+    }},
+    {{
+      "condition": "Brief condition description (e.g., Loose or unpackaged)",
+      "tax_percentage": "percentage_value"
+    }}
+  ]
+}}
+""";
 
     public async Task<ErrorOr<HsnLookupResponse>> LookupAsync(string productName, CancellationToken cancellationToken = default)
     {
@@ -64,15 +80,43 @@ public sealed class HsnLookupService(
                 },
                 cancellationToken);
 
+            var responsePreview = agentResponse.Length > AgentResponsePreviewLength
+                ? agentResponse[..AgentResponsePreviewLength]
+                : agentResponse;
+
+            logger.LogInformation(
+                "Raw agent response preview for {ProductName}: {AgentResponsePreview}",
+                productName,
+                responsePreview);
+
+            if (!TryExtractFirstJsonObject(agentResponse, out var jsonPayload))
+            {
+                logger.LogError(
+                    "Failed to locate JSON object in agent response for {ProductName}. Raw response preview: {AgentResponsePreview}",
+                    productName,
+                    responsePreview);
+                return Error.Unexpected("deserialization_failed", "Failed to parse agent response.");
+            }
+
+            if (!string.Equals(agentResponse, jsonPayload, StringComparison.Ordinal))
+            {
+                logger.LogWarning("Agent response for {ProductName} included non-JSON wrapper text; extracted JSON payload for parsing.", productName);
+            }
+
             HsnAgentResult? agentResult;
 
             try
             {
-                agentResult = JsonSerializer.Deserialize<HsnAgentResult>(agentResponse, JsonSerializerOptions);
+                agentResult = JsonSerializer.Deserialize<HsnAgentResult>(jsonPayload, JsonSerializerOptions);
             }
             catch (JsonException ex)
             {
-                logger.LogError(ex, "Failed to parse agent response for {ProductName}", productName);
+                logger.LogError(
+                    ex,
+                    "Failed to parse agent response for {ProductName}. Raw response preview: {AgentResponsePreview}. JSON payload preview: {JsonPayloadPreview}",
+                    productName,
+                    responsePreview,
+                    BuildPreview(jsonPayload));
                 return Error.Unexpected("deserialization_failed", "Failed to parse agent response.");
             }
 
@@ -99,5 +143,84 @@ public sealed class HsnLookupService(
             logger.LogError(ex, "All Azure AI retries exhausted for {ProductName}: {Message}", productName, ex.Message);
             return Error.Failure("azure_ai_unavailable", "Azure AI Foundry is currently unavailable.");
         }
+    }
+
+    private static string BuildPreview(string value)
+    {
+        return value.Length > AgentResponsePreviewLength
+            ? value[..AgentResponsePreviewLength]
+            : value;
+    }
+
+    private static bool TryExtractFirstJsonObject(string input, out string jsonPayload)
+    {
+        jsonPayload = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        var start = input.IndexOf('{');
+        if (start < 0)
+        {
+            return false;
+        }
+
+        var depth = 0;
+        var inString = false;
+        var escaped = false;
+
+        for (var i = start; i < input.Length; i++)
+        {
+            var ch = input[i];
+
+            if (inString)
+            {
+                if (escaped)
+                {
+                    escaped = false;
+                    continue;
+                }
+
+                if (ch == '\\')
+                {
+                    escaped = true;
+                    continue;
+                }
+
+                if (ch == '"')
+                {
+                    inString = false;
+                }
+
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                inString = true;
+                continue;
+            }
+
+            if (ch == '{')
+            {
+                depth++;
+                continue;
+            }
+
+            if (ch == '}')
+            {
+                depth--;
+
+                if (depth == 0)
+                {
+                    jsonPayload = input[start..(i + 1)];
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
