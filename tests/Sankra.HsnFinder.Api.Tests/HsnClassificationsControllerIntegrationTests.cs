@@ -128,12 +128,11 @@ public class HsnClassificationsControllerIntegrationTests
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["AiProvider:Provider"] = "Fake",
+                    ["AiProvider:Provider"] = "AzureAIAgent",
+                    ["AiProvider:Endpoint"] = "https://example.services.ai.azure.com/api/projects/proj-id/openai/v1",
+                    ["AiProvider:AgentName"] = "test-agent",
                     ["AiProvider:TimeoutSeconds"] = "30",
                     ["AiProvider:SystemPrompt"] = "You are an Indian GST and HSN classification assistant.",
-                    ["AiProvider:FakeResponse:Hsn:0"] = "6109",
-                    ["AiProvider:FakeResponse:Hsn:1"] = "6205",
-                    ["AiProvider:FakeResponse:TaxPercentage"] = "12",
                 });
             });
 

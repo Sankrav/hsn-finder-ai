@@ -6,12 +6,11 @@ public sealed class AiProviderOptions
 
     public string Provider { get; set; } = string.Empty;
     public string? Endpoint { get; set; }
-    public string? DeploymentName { get; set; }
-    public string? Model { get; set; }
     public string? ApiKey { get; set; }
+    public string? AgentName { get; set; }
+    public string? AgentVersion { get; set; }
     public int TimeoutSeconds { get; set; }
     public string SystemPrompt { get; set; } = string.Empty;
-    public FakeResponseOptions? FakeResponse { get; set; }
 
     public void Validate()
     {
@@ -25,40 +24,18 @@ public sealed class AiProviderOptions
 
         switch (Provider)
         {
-            case "Fake":
-                if (FakeResponse is null)
-                    throw new InvalidOperationException(
-                        "AiProvider:FakeResponse must be configured for the Fake provider.");
-                if (FakeResponse.Hsn is null || FakeResponse.Hsn.Length == 0)
-                    throw new InvalidOperationException(
-                        "AiProvider:FakeResponse:Hsn must contain at least one value.");
-                if (FakeResponse.TaxPercentage is null)
-                    throw new InvalidOperationException(
-                        "AiProvider:FakeResponse:TaxPercentage must be configured for the Fake provider.");
-                break;
-
-            case "AzureOpenAI":
-            case "OpenAICompatible":
+            case "AzureAIAgent":
                 if (string.IsNullOrWhiteSpace(Endpoint))
                     throw new InvalidOperationException(
-                        $"AiProvider:Endpoint must be configured for the {Provider} provider.");
-                if (string.IsNullOrWhiteSpace(DeploymentName))
+                        "AiProvider:Endpoint must be configured for the AzureAIAgent provider.");
+                if (string.IsNullOrWhiteSpace(AgentName))
                     throw new InvalidOperationException(
-                        $"AiProvider:DeploymentName must be configured for the {Provider} provider.");
-                if (string.IsNullOrWhiteSpace(ApiKey))
-                    throw new InvalidOperationException(
-                        $"AiProvider:ApiKey must be configured for the {Provider} provider.");
+                        "AiProvider:AgentName must be configured for the AzureAIAgent provider.");
                 break;
 
             default:
                 throw new InvalidOperationException(
-                    $"AiProvider:Provider '{Provider}' is not supported. Supported values: Fake, AzureOpenAI, OpenAICompatible.");
+                    $"AiProvider:Provider '{Provider}' is not supported. Supported values: AzureAIAgent.");
         }
     }
-}
-
-public sealed class FakeResponseOptions
-{
-    public string[] Hsn { get; set; } = [];
-    public decimal? TaxPercentage { get; set; }
 }

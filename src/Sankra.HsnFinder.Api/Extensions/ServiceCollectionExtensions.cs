@@ -1,12 +1,10 @@
-using Azure;
-using Azure.AI.OpenAI;
+using Azure.AI.Extensions.OpenAI;
+using Azure.AI.Projects;
+using Azure.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
-using OpenAI;
-using OpenAI.Responses;
 using Sankra.HsnFinder.Api.Options;
 using Sankra.HsnFinder.Api.Services;
-using System.ClientModel;
 
 #pragma warning disable OPENAI001
 
@@ -31,7 +29,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var options = configuration
+        AiProviderOptions options = configuration
             .GetSection(AiProviderOptions.SectionName)
             .Get<AiProviderOptions>()
             ?? throw new InvalidOperationException(
@@ -39,41 +37,23 @@ public static class ServiceCollectionExtensions
 
         options.Validate();
 
-        switch (options.Provider)
+        _ = services.AddSingleton<IChatClient>(sp =>
         {
-            case "Fake":
-                services.AddSingleton<IChatClient>(sp =>
-                {
-                    var opts = sp.GetRequiredService<IOptions<AiProviderOptions>>().Value;
-                    return new FakeChatClient(opts);
-                });
-                break;
+            AiProviderOptions opts = sp.GetRequiredService<IOptions<AiProviderOptions>>().Value;
 
-            case "AzureOpenAI":
-                services.AddSingleton<IChatClient>(sp =>
-                {
-                    var opts = sp.GetRequiredService<IOptions<AiProviderOptions>>().Value;
-                    var azureClient = new AzureOpenAIClient(
-                        new Uri(opts.Endpoint!),
-                        new AzureKeyCredential(opts.ApiKey!));
-                    return azureClient.GetChatClient(opts.DeploymentName!).AsIChatClient();
-                });
-                break;
+            AIProjectClient projectClient = new(
+                endpoint: new Uri(opts.Endpoint!),
+                tokenProvider: new DefaultAzureCredential());
 
-            case "OpenAICompatible":
-                services.AddSingleton<IChatClient>(sp =>
-                {
-                    var opts = sp.GetRequiredService<IOptions<AiProviderOptions>>().Value;
-                    var responsesClient = new ResponsesClient(
-                        new ApiKeyCredential(opts.ApiKey!),
-                        new OpenAIClientOptions
-                        {
-                            Endpoint = new Uri(opts.Endpoint!),
-                        });
-                    return responsesClient.AsIChatClient(opts.DeploymentName!);
-                });
-                break;
-        }
+            AgentReference agentReference = new(
+                name: opts.AgentName!,
+                version: opts.AgentVersion ?? "1");
+
+            ProjectResponsesClient responseClient =
+                projectClient.OpenAI.GetProjectResponsesClientForAgent(agentReference);
+
+            return new FoundryAgentChatClient(responseClient);
+        });
 
         return services;
     }

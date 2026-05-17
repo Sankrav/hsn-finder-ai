@@ -239,10 +239,11 @@ public class HsnClassificationServiceTests
     {
         var options = Microsoft.Extensions.Options.Options.Create(new AiProviderOptions
         {
-            Provider = "Fake",
+            Provider = "AzureAIAgent",
+            Endpoint = "https://example.services.ai.azure.com/api/projects/proj-id/openai/v1",
+            AgentName = "test-agent",
             TimeoutSeconds = timeoutSeconds,
             SystemPrompt = "You are an Indian GST and HSN classification assistant.",
-            FakeResponse = new FakeResponseOptions { Hsn = ["0000"], TaxPercentage = 0 },
         });
 
         return new HsnClassificationService(

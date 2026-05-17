@@ -2,7 +2,6 @@ using System.ClientModel;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Azure;
 using ErrorOr;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
@@ -294,15 +293,12 @@ internal sealed class HsnClassificationService : IHsnClassificationService
                 or HttpStatusCode.ServiceUnavailable
                 or HttpStatusCode.GatewayTimeout } => true,
             HttpRequestException { StatusCode: null } => true,
-            RequestFailedException { Status: 429 or 500 or 502 or 503 or 504 } => true,
             ClientResultException { Status: 429 or 500 or 502 or 503 or 504 } => true,
             _ => false,
         };
 
     private static bool IsProviderFailure(Exception exception)
-        => exception is HttpRequestException
-            or RequestFailedException
-            or ClientResultException;
+        => exception is HttpRequestException or ClientResultException;
 
     private static Error InvalidProviderResponse()
         => Error.Failure(
